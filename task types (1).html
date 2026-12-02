@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Core / Conditional / Reactive — task mechanics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gray-0:#f8f9fa; --gray-6:#868e96; --gray-7:#495057; --gray-8:#343a40; --gray-9:#212529;
+  --border-default:#dee2e6; --orange-8:#e8590c; --success-default:#12b886; --blue-6:#228be6;
+  --radius-sm:4px; --radius-md:8px;
+}
+*{ box-sizing:border-box; }
+html,body{ margin:0; }
+body{
+  font-family:'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  color:var(--gray-9); background:#eceef0; -webkit-font-smoothing:antialiased;
+  padding:32px 16px; display:flex; flex-direction:column; align-items:center; gap:24px;
+}
+p{ margin:0; } button{ font-family:inherit; cursor:pointer; }
+
+.panel{ width:400px; background:#fff; border:1px solid var(--border-default); border-radius:var(--radius-md); padding:16px; }
+.panel-title{ font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--gray-6); margin-bottom:2px; }
+.panel-desc{ font-size:13px; color:var(--gray-7); margin-bottom:12px; line-height:1.4; }
+
+.task-item{ display:flex; align-items:center; gap:12px; background:var(--gray-0); border-radius:var(--radius-md); padding:8px 12px; margin-bottom:4px; }
+.task-item .label{ flex:1; font-size:14px; font-weight:500; color:var(--gray-8); }
+.task-status{ width:22px; height:22px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.task-status svg{ width:18px; height:18px; }
+.task-status.success{ color:var(--success-default); }
+.task-status.needs-you{ color:var(--orange-8); }
+.task-status.error{ color:#e03131; }
+.task-status.pending{ color:var(--gray-6); }
+.task-status.loading{ color:var(--blue-6); }
+.task-status.loading svg{ animation:taskSpin .85s linear infinite; transform-origin:center; }
+@keyframes taskSpin{ to{ transform:rotate(360deg); } }
+.task-item.new{ animation:slideIn .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes slideIn{ from{ opacity:0; transform:translateY(-10px); } to{ opacity:1; transform:translateY(0); } }
+
+/* controls */
+.control-row{ display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.control-label{ font-size:12px; color:var(--gray-7); font-weight:500; }
+.segmented{ display:flex; border:1px solid var(--border-default); border-radius:var(--radius-sm); overflow:hidden; }
+.segmented button{ border:none; background:#fff; padding:5px 12px; font-size:13px; color:var(--gray-7); }
+.segmented button.active{ background:var(--blue-6); color:#fff; }
+.sim-btn{
+  border:1px solid var(--border-default); background:#fff; color:var(--gray-8);
+  font-size:13px; padding:6px 10px; border-radius:var(--radius-sm); margin-right:8px; margin-bottom:8px;
+}
+.sim-btn:hover{ background:var(--gray-0); }
+.empty-note{ font-size:12px; color:var(--gray-6); font-style:italic; padding:4px 12px; }
+</style>
+</head>
+<body>
+
+<!-- CORE -->
+<div class="panel">
+  <div class="panel-title">Core</div>
+  <div class="panel-desc">Always present, same AC, regardless of case type/division/practice. No control here on purpose — there's nothing to toggle.</div>
+  <div class="task-item">
+    <div class="task-status success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg></div>
+    <div class="label">Diagnosis codes are documented</div>
+  </div>
+</div>
+
+<!-- CONDITIONAL -->
+<div class="panel">
+  <div class="panel-title">Conditional</div>
+  <div class="panel-desc">Existence is resolved once, upfront, from a static case attribute. Flip the route below — the fax task appears/disappears, it doesn't just change state.</div>
+  <div class="control-row">
+    <span class="control-label">Submission route:</span>
+    <div class="segmented" id="routeToggle">
+      <button data-route="fax" class="active">Fax</button>
+      <button data-route="epa">Portal</button>
+    </div>
+  </div>
+  <div id="conditionalTaskList">
+    <div class="task-item">
+      <div class="task-status success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg></div>
+      <div class="label">Submission route, method determined</div>
+    </div>
+    <div class="task-item" id="faxTask">
+      <div class="task-status success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg></div>
+      <div class="label">Fax coversheet prepared</div>
+    </div>
+    <div class="task-item">
+      <div class="task-status success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5"/></svg></div>
+      <div class="label">Case transmitted</div>
+    </div>
+  </div>
+</div>
+
+<!-- REACTIVE -->
+<div class="panel">
+  <div class="panel-title">Reactive</div>
+  <div class="panel-desc">A flagged result inserts new tasks mid-list — they don't just append at the bottom, they slot in right where the reaction is needed.</div>
+  <button class="sim-btn" id="runStatusCheck">Run status check</button>
+  <div id="reactiveTaskList" style="margin-top:8px;">
+    <div class="task-item" id="statusCheckRanRow">
+      <div class="task-status pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 2"><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="label">Scheduled status check ran</div>
+    </div>
+    <div class="task-item" id="payerOutcomeRow">
+      <div class="task-status pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 2"><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="label">Payer outcome recorded</div>
+    </div>
+    <div class="task-item">
+      <div class="task-status pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 2"><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="label">Response written back into Athena</div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.getElementById('runStatusCheck').addEventListener('click', function(){
+  const statusCheckRanRow = document.getElementById('statusCheckRanRow');
+  const payerOutcomeRow = document.getElementById('payerOutcomeRow');
+  const statusEl = statusCheckRanRow.querySelector('.task-status');
+  const runBtn = this;
+  runBtn.disabled = true;
+  runBtn.style.opacity = .5;
+
+  const rowTemplate = (label) => {
+    const row = document.createElement('div');
+    row.className = 'task-item new';
+    row.innerHTML = `
+      <div class="task-status pending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="1.5 2"><circle cx="12" cy="12" r="9"/></svg></div>
+      <div class="label">${label}</div>`;
+    return row;
+  };
+
+  // 1. Loading — the check is actively running
+  statusEl.className = 'task-status loading';
+  statusEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="14 46"><circle cx="12" cy="12" r="9"/></svg>';
+
+  // 2. After a few seconds, the result comes back flagged — this is the trigger
+  setTimeout(() => {
+    statusEl.className = 'task-status needs-you';
+    statusEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3v18M5 4h11l-3 4 3 4H5"/></svg>';
+
+    // 3. The two reactive tasks slot in one after another, not both at once
+    setTimeout(() => {
+      payerOutcomeRow.before(rowTemplate('Update fax number'));
+
+      setTimeout(() => {
+        payerOutcomeRow.before(rowTemplate('Resubmit fax'));
+      }, 450);
+    }, 400);
+  }, 2200);
+});
+</script>
+
+<script>
+// ---------- Conditional: existence flips with a static attribute ----------
+const routeToggle = document.getElementById('routeToggle');
+const faxTask = document.getElementById('faxTask');
+routeToggle.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  routeToggle.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  faxTask.style.display = btn.dataset.route === 'fax' ? 'flex' : 'none';
+});
+</script>
+
+</body>
+</html>
